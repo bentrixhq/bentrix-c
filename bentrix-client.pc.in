@@ -1,0 +1,9 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: bentrix-client
+Description: The Bentrix C client: the running application's agent interface from C
+Version: @PROJECT_VERSION@
+Libs: -L${libdir} -lbentrix_client -lm
+Cflags: -I${includedir}
