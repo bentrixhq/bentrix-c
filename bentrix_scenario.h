@@ -1363,13 +1363,13 @@ typedef struct BxRangeSettings {
     const char *yield;
     /** probabilistic: the chance a test holds. 0 to 1; 0.9 when absent. Named stops: weak 0.5, firm 0.9, unbroken 1. */
     double hold;
-    /** above 0 the ceiling holds less and the floor more (by that share of what is left), below 0 the other way. -1 to 1; 0 when absent. */
+    /** probabilistic: above 0 the ceiling holds less and the floor more (by that share of what is left), below 0 the other way. -1 to 1; 0 when absent. */
     double asymmetry;
-    /** exhaustion: a boundary breaks at this test at the latest, its hold falling to it; 0 never wears. 0 to 100; 0 when absent. */
+    /** probabilistic: exhaustion, a boundary breaks at this test at the latest, its hold falling to it; 0 never wears. 0 to 100; 0 when absent. */
     double tests;
-    /** the chance a test that holds first goes beyond — a false break. 0 to 1; 0.3 when absent. */
+    /** probabilistic: the chance a test that holds first goes beyond — a false break. 0 to 1; 0.3 when absent. */
     double false_break;
-    /** a false break's mean depth beyond the boundary, a share of the height (of the height). 0 to 2; 0.2 when absent. */
+    /** probabilistic: a false break's mean depth beyond the boundary, a share of the height (of the height). 0 to 2; 0.2 when absent. */
     double penetration;
     /** which side may break: either, the ceiling only (breakout), the floor only (breakdown). One of either, breakout, breakdown; either when absent. */
     const char *end;
