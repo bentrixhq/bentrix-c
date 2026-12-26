@@ -9,6 +9,7 @@
  * Each mode prints "name=value" lines that test_client.py reads and asserts; a mode that cannot go on says
  * "FAILED <line>: <what>" on stderr and exits 1. Built with -Wall -Wextra -Wpedantic -Werror, under the sanitizers.
  */
+#include <locale.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -70,7 +71,26 @@ static void refuses(const char *text) {
     CHECK(st == BX_IO);
 }
 
+/* **A number is the same under a locale that writes 1,5** (2026-12-25): a program whose window's toolkit called setlocale wrote "1,5" - no JSON number,
+ * and two in an array - and read 1.5 as 1. Skipped, and said, where this computer has no such locale. */
+static void under_a_comma(void) {
+    const char *names[] = {"de_DE.UTF-8", "de_DE.utf8", "de_DE", "fr_FR.UTF-8", "German_Germany.1252"};
+    const char *on = NULL;
+    for (size_t i = 0; i < sizeof names / sizeof *names && !on; i++) on = setlocale(LC_NUMERIC, names[i]);
+    if (on && strcmp(localeconv()->decimal_point, ",") == 0) {
+        round_trip("[1.5,-0.00001,1e+30,2103.103]", "[1.5,-1e-05,1e+30,2103.103]");
+        BxJson *j = parse_ok("1.0305");
+        CHECK(bx_json_number(j) == 1.0305);
+        bx_json_free(j);
+        printf("comma=%s\n", on);
+    } else {
+        printf("comma=none on this computer\n");
+    }
+    setlocale(LC_NUMERIC, "C");
+}
+
 static int mode_json(void) {
+    under_a_comma();
     round_trip("{\"a\":1,\"b\":[true,false,null],\"c\":\"x\"}", "{\"a\":1,\"b\":[true,false,null],\"c\":\"x\"}");
     round_trip(" [ 1 , 2.5 , -3 , 1e3 ] ", "[1,2.5,-3,1000]");
     /* a whole number stays whole beyond 2^53; a fraction keeps its bits */

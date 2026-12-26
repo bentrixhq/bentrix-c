@@ -438,6 +438,10 @@ static void sci_parts(const char *s, char *digits, int *ex) {
     *ex = *p ? atoi(p + 1) : 0;
 }
 
+/* bentrix_client.c's: a number with a point whatever the locale. */
+extern void bx_number_print(char *out, size_t cap, const char *format, double d);
+extern double bx_number_scan(const char *text);
+
 /* Whether the n digits `d` at power of ten `ex` read back as `ax`; if so, they are written to out as d.ddde+XX. */
 static int reads_back(const char *d, int ex, double ax, char *out) {
     char b[96];
@@ -445,7 +449,7 @@ static int reads_back(const char *d, int ex, double ax, char *out) {
     if (n == 0) return 0;
     if (n > 1) snprintf(b, sizeof b, "%c.%se%+03d", d[0], d + 1, ex);
     else snprintf(b, sizeof b, "%ce%+03d", d[0], ex);
-    if (strtod(b, NULL) != ax) return 0;
+    if (bx_number_scan(b) != ax) return 0;
     memcpy(out, b, strlen(b) + 1);
     return 1;
 }
@@ -509,7 +513,7 @@ static void shortest_digits(double x, char *out) {
             }
         }
     }
-    snprintf(text, sizeof text, "%.16e", ax);
+    bx_number_print(text, sizeof text, "%.16e", ax);
     snprintf(out, 96, "%s%s", x < 0 ? "-" : "", text);
 }
 

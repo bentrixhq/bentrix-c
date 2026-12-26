@@ -17,6 +17,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
+#include <locale.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -504,12 +505,37 @@ static void quote_to(Buf *b, const char *s) {
     buf_ch(b, '"');
 }
 
+/* **A number is written and read with a point, whatever the program's locale** (setlocale: a window's toolkit sets the person's own): under one
+ * that writes 1,5 the C library's printf writes "1,5", which is no JSON number and two in an array, and its strtod reads 1.5 as 1. */
+void bx_number_print(char *out, size_t cap, const char *format, double d) {
+    snprintf(out, cap, format, d);
+    const char *point = localeconv()->decimal_point;
+    if (!point || !*point || strcmp(point, ".") == 0) return;
+    char *at = strstr(out, point);
+    if (!at) return;
+    size_t n = strlen(point);
+    *at = '.';
+    memmove(at + 1, at + n, strlen(at + n) + 1);
+}
+double bx_number_scan(const char *text) {
+    const char *point = localeconv()->decimal_point;
+    const char *at = strchr(text, '.');
+    if (!at || !point || !*point || strcmp(point, ".") == 0) return strtod(text, NULL);
+    char t[128];
+    size_t before = (size_t)(at - text), n = strlen(point), after = strlen(at + 1);
+    if (before + n + after >= sizeof t) return strtod(text, NULL);
+    memcpy(t, text, before);
+    memcpy(t + before, point, n);
+    memcpy(t + before + n, at + 1, after + 1);
+    return strtod(t, NULL);
+}
+
 /* The shortest of 15 or 17 significant digits that reads back as the same double. */
 static int number_to(Buf *b, double d) {
     if (!isfinite(d)) return 0;
     char t[40];
-    snprintf(t, sizeof t, "%.15g", d);
-    if (strtod(t, NULL) != d) snprintf(t, sizeof t, "%.17g", d);
+    bx_number_print(t, sizeof t, "%.15g", d);
+    if (bx_number_scan(t) != d) bx_number_print(t, sizeof t, "%.17g", d);
     buf_str(b, t);
     return 1;
 }
@@ -846,10 +872,10 @@ static BxJson *read_value(Reader *r) {
             if (errno == 0) {
                 j = bx_json_new_int((int64_t)v);
             } else {
-                j = bx_json_new_number(strtod(tmp, NULL));
+                j = bx_json_new_number(bx_number_scan(tmp));
             }
         } else {
-            j = bx_json_new_number(strtod(tmp, NULL));
+            j = bx_json_new_number(bx_number_scan(tmp));
         }
         if (!j) r->oom = 1;
         return j;

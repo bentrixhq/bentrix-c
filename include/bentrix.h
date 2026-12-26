@@ -84,7 +84,7 @@ int bx_make_tape(const char *directory, char **workspace_out, char **store_out);
 int bx_candle_span(BxSession *s, const char *bench, const char *interval, int64_t at_ms, int64_t *opens, int64_t *closes);
 
 /* One close of interval: the workbench advanced to it, each market's closed candle read. JSON (bx_free):
-   {"reached": ms, "opened": ms, "bars": [[symbol, [open, high, low, close, volume, spread]], ...]}, or null when
+   {"reached": ms, "opened": ms, "bars": [[symbol, [time, open, high, low, close, volume]], ...]}, or null when
    the close is past end_ms (given when has_end is not 0). symbols_json is a JSON array of symbols. */
 char *bx_next_close(BxSession *s, const char *bench, const char *interval, const char *symbols_json, int64_t end_ms, int has_end);
 

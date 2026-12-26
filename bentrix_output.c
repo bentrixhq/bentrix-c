@@ -48,10 +48,14 @@ static size_t chars_of(const char *s) {
     return n;
 }
 
+/* bentrix_client.c's: a number with a point whatever the locale. */
+extern void bx_number_print(char *out, size_t cap, const char *format, double d);
+extern double bx_number_scan(const char *text);
+
 /* a number as a message writes it */
 static void fmt(double v, char *out, size_t cap) {
-    snprintf(out, cap, "%.15g", v);
-    if (strtod(out, NULL) != v) snprintf(out, cap, "%.17g", v);
+    bx_number_print(out, cap, "%.15g", v);
+    if (bx_number_scan(out) != v) bx_number_print(out, cap, "%.17g", v);
 }
 
 /* A value in its range, or the refusal in Bentrix's words. */
